@@ -1,0 +1,7 @@
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@notionhq/client@5.23.3'
+  - better-sqlite3@13.0.2
+  - openai@7.1.0

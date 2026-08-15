@@ -1,0 +1,29 @@
+{
+  "name": "slack-idea-archive",
+  "version": "1.0.0",
+  "description": "Slack reaction-driven idea automation for Notion.",
+  "packageManager": "pnpm@11.5.2",
+  "main": "index.js",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@notionhq/client": "^5.23.3",
+    "@slack/bolt": "^5.0.0",
+    "better-sqlite3": "^13.0.2",
+    "dotenv": "^17.4.2",
+    "openai": "^7.1.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^26.1.2",
+    "tsx": "^4.23.1",
+    "typescript": "^7.0.2"
+  }
+}

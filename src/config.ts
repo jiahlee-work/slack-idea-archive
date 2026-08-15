@@ -1,0 +1,66 @@
+import { z } from "zod";
+
+export const AI_PROVIDER_VALUES = [
+  "gemini",
+  "openai",
+  "groq",
+  "mistral",
+  "ollama",
+] as const;
+
+export const DB_PROVIDER_VALUES = ["sqlite"] as const;
+
+const optionalNonEmptyString = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.string().min(1).optional(),
+);
+
+const EnvSchema = z.object({
+  SLACK_BOT_TOKEN: z.string().min(1),
+  SLACK_APP_TOKEN: z.string().min(1),
+  SLACK_SIGNING_SECRET: z.string().optional(),
+
+  AI_PROVIDER: z.enum(AI_PROVIDER_VALUES).default("gemini"),
+  AI_MODEL: optionalNonEmptyString,
+  GEMINI_API_KEY: optionalNonEmptyString,
+  OPENAI_API_KEY: optionalNonEmptyString,
+  GROQ_API_KEY: optionalNonEmptyString,
+  MISTRAL_API_KEY: optionalNonEmptyString,
+  OLLAMA_BASE_URL: z.string().url().default("http://localhost:11434/v1"),
+  OLLAMA_API_KEY: z.string().min(1).default("ollama"),
+
+  DB_PROVIDER: z.enum(DB_PROVIDER_VALUES).default("sqlite"),
+  SQLITE_DATABASE_PATH: z.string().min(1).default("idea-automation.sqlite"),
+
+  NOTION_API_INTEGRATION_TOKEN: z.string().min(1),
+  NOTION_DATABASE_ID: z.string().min(1),
+  IDEA_REACTION: z.string().min(1).default("bulb"),
+});
+
+export const env = EnvSchema.parse(process.env);
+
+export type AiProviderName = (typeof AI_PROVIDER_VALUES)[number];
+export type DbProviderName = (typeof DB_PROVIDER_VALUES)[number];
+
+function requireEnvValue(value: string | undefined, key: string) {
+  if (!value) {
+    throw new Error(`${key} is required when AI_PROVIDER=${env.AI_PROVIDER}`);
+  }
+}
+
+switch (env.AI_PROVIDER) {
+  case "gemini":
+    requireEnvValue(env.GEMINI_API_KEY, "GEMINI_API_KEY");
+    break;
+  case "openai":
+    requireEnvValue(env.OPENAI_API_KEY, "OPENAI_API_KEY");
+    break;
+  case "groq":
+    requireEnvValue(env.GROQ_API_KEY, "GROQ_API_KEY");
+    break;
+  case "mistral":
+    requireEnvValue(env.MISTRAL_API_KEY, "MISTRAL_API_KEY");
+    break;
+  case "ollama":
+    break;
+}

@@ -9,6 +9,11 @@ export const AI_PROVIDER_VALUES = [
 ] as const;
 
 export const DB_PROVIDER_VALUES = ["sqlite"] as const;
+export const IDEA_LIST_CHANNEL_MODE_VALUES = [
+  "off",
+  "existing",
+  "create",
+] as const;
 
 const optionalNonEmptyString = z.preprocess(
   (value) => (value === "" ? undefined : value),
@@ -35,12 +40,33 @@ const EnvSchema = z.object({
   NOTION_API_INTEGRATION_TOKEN: z.string().min(1),
   NOTION_DATABASE_ID: z.string().min(1),
   IDEA_REACTION: z.string().min(1).default("bulb"),
+  IDEA_LIST_CHANNEL_MODE: z
+    .enum(IDEA_LIST_CHANNEL_MODE_VALUES)
+    .default("off"),
+  IDEA_LIST_CHANNEL_ID: optionalNonEmptyString,
+  IDEA_LIST_CHANNEL_NAME: z
+    .string()
+    .regex(/^[a-z0-9_-]{1,80}$/)
+    .default("idea-list"),
+}).superRefine((value, context) => {
+  if (
+    value.IDEA_LIST_CHANNEL_MODE === "existing" &&
+    !value.IDEA_LIST_CHANNEL_ID
+  ) {
+    context.addIssue({
+      code: "custom",
+      path: ["IDEA_LIST_CHANNEL_ID"],
+      message: "IDEA_LIST_CHANNEL_ID is required in existing mode",
+    });
+  }
 });
 
 export const env = EnvSchema.parse(process.env);
 
 export type AiProviderName = (typeof AI_PROVIDER_VALUES)[number];
 export type DbProviderName = (typeof DB_PROVIDER_VALUES)[number];
+export type IdeaListChannelMode =
+  (typeof IDEA_LIST_CHANNEL_MODE_VALUES)[number];
 
 function requireEnvValue(value: string | undefined, key: string) {
   if (!value) {

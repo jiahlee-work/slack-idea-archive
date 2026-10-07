@@ -15,12 +15,12 @@ export class SQLiteIdeaRepository implements IdeaRepository {
     this.migrate();
   }
 
-  async getBySlackMessage(channelId: string, messageTs: string) {
+  async getBySlackThread(channelId: string, threadTs: string) {
     return this.db
       .prepare(
-        `SELECT * FROM ideas WHERE slack_channel_id = ? AND slack_message_ts = ?`,
+        `SELECT * FROM ideas WHERE slack_channel_id = ? AND slack_thread_ts = ?`,
       )
-      .get(channelId, messageTs) as IdeaRecord | undefined;
+      .get(channelId, threadTs) as IdeaRecord | undefined;
   }
 
   async insert(input: InsertIdeaInput) {
@@ -32,9 +32,9 @@ export class SQLiteIdeaRepository implements IdeaRepository {
         INSERT INTO ideas (
           id, slack_channel_id, slack_message_ts, slack_thread_ts,
           slack_permalink, slack_author_id, title, summary, status, raw_json,
-          created_at, updated_at
+          synced_thread_json, created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
       )
       .run(
@@ -48,6 +48,7 @@ export class SQLiteIdeaRepository implements IdeaRepository {
         input.summary,
         input.status,
         input.rawJson,
+        input.syncedThreadJson,
         now,
         now,
       );
@@ -58,6 +59,16 @@ export class SQLiteIdeaRepository implements IdeaRepository {
       "status",
       "notion_page_id",
       "notion_url",
+      "source_card_ts",
+      "idea_list_channel_id",
+      "idea_list_card_ts",
+      "idea_list_permalink",
+      "last_refreshed_at",
+      "synced_thread_json",
+      "pending_change_id",
+      "pending_change_json",
+      "pending_change_state",
+      "pending_change_started_at",
     ] as const;
 
     const entries = Object.entries(patch).filter(([key]) =>
@@ -86,6 +97,24 @@ export class SQLiteIdeaRepository implements IdeaRepository {
       | undefined;
   }
 
+  async claimPendingChange(id: string, proposalId: string) {
+    const now = new Date().toISOString();
+    const stale = new Date(Date.now() - 10 * 60_000).toISOString();
+    const result = this.db
+      .prepare(`
+        UPDATE ideas
+        SET pending_change_state = 'applying',
+            pending_change_started_at = ?, updated_at = ?
+        WHERE id = ? AND pending_change_id = ?
+          AND (
+            pending_change_state = 'pending'
+            OR (pending_change_state = 'applying' AND pending_change_started_at < ?)
+          )
+      `)
+      .run(now, now, id, proposalId, stale);
+    return result.changes === 1;
+  }
+
   private migrate() {
     this.db.exec(`
     CREATE TABLE IF NOT EXISTS ideas (
@@ -102,13 +131,54 @@ export class SQLiteIdeaRepository implements IdeaRepository {
 
       notion_page_id TEXT,
       notion_url TEXT,
+      source_card_ts TEXT,
+      idea_list_channel_id TEXT,
+      idea_list_card_ts TEXT,
+      idea_list_permalink TEXT,
+      last_refreshed_at TEXT,
 
       raw_json TEXT,
+      synced_thread_json TEXT,
+      pending_change_id TEXT,
+      pending_change_json TEXT,
+      pending_change_state TEXT,
+      pending_change_started_at TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
 
       UNIQUE(slack_channel_id, slack_message_ts)
     );
+
     `);
+
+    this.ensureColumn("source_card_ts", "TEXT");
+    this.ensureColumn("idea_list_channel_id", "TEXT");
+    this.ensureColumn("idea_list_card_ts", "TEXT");
+    this.ensureColumn("idea_list_permalink", "TEXT");
+    this.ensureColumn("last_refreshed_at", "TEXT");
+    this.ensureColumn("synced_thread_json", "TEXT");
+    this.ensureColumn("pending_change_id", "TEXT");
+    this.ensureColumn("pending_change_json", "TEXT");
+    this.ensureColumn("pending_change_state", "TEXT");
+    this.ensureColumn("pending_change_started_at", "TEXT");
+
+    this.db.exec(`
+
+    UPDATE ideas
+    SET status = 'suggested'
+    WHERE status = 'notion_created';
+
+    CREATE UNIQUE INDEX IF NOT EXISTS ideas_slack_thread_unique
+    ON ideas(slack_channel_id, slack_thread_ts);
+    `);
+  }
+
+  private ensureColumn(name: string, type: string) {
+    const columns = this.db.prepare("PRAGMA table_info(ideas)").all() as Array<{
+      name: string;
+    }>;
+
+    if (columns.some((column) => column.name === name)) return;
+    this.db.exec(`ALTER TABLE ideas ADD COLUMN ${name} ${type}`);
   }
 }

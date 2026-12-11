@@ -61,13 +61,11 @@
 
 1. **아이디어 목록 채널**
 
-   `.env`의 `IDEA_LIST_CHANNEL_MODE`에서 목록 채널을 설정합니다.
+   `.env`에서 `IDEA_LIST_CHANNEL_MODE`를 설정합니다.
 
-   | 모드 | 동작 | 필요한 설정 |
-   | --- | --- | --- |
-   | `off` | 목록 채널을 사용하지 않습니다. 기본값입니다. | 별도 설정 없음 |
-   | `existing` | 기존 채널에 아이디어 카드를 올립니다. | 해당 채널에 봇을 초대하고 `IDEA_LIST_CHANNEL_ID`를 설정합니다. |
-   | `create` | 새 공개 채널을 만들어 아이디어 카드를 올립니다. | `channels:manage` 권한을 추가합니다. 채널 이름은 `IDEA_LIST_CHANNEL_NAME`으로 지정하며 기본값은 `idea-list`입니다. |
+   - **`off` (기본값):** 목록 채널을 사용하지 않습니다.
+   - **`existing`:** 기존 채널에 아이디어 카드를 올립니다. 해당 채널에 봇을 초대하고 `IDEA_LIST_CHANNEL_ID`에 채널 ID를 입력합니다.
+   - **`create`:** 새 공개 채널을 만들어 아이디어 카드를 올립니다. 봇에 `channels:manage` 권한을 추가하고 `IDEA_LIST_CHANNEL_NAME`으로 채널 이름을 지정합니다. 기본 이름은 `idea-list`입니다.
 
 2. **일일 진행 현황 요약**
 

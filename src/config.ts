@@ -48,6 +48,12 @@ const EnvSchema = z.object({
     .string()
     .regex(/^[a-z0-9_-]{1,80}$/)
     .default("idea-list"),
+  DAILY_DIGEST_TIME: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+  ),
+  DAILY_DIGEST_TIMEZONE: z.string().min(1).default("Asia/Seoul"),
+  DAILY_DIGEST_CHANNEL_ID: optionalNonEmptyString,
 }).superRefine((value, context) => {
   if (
     value.IDEA_LIST_CHANNEL_MODE === "existing" &&
@@ -57,6 +63,17 @@ const EnvSchema = z.object({
       code: "custom",
       path: ["IDEA_LIST_CHANNEL_ID"],
       message: "IDEA_LIST_CHANNEL_ID is required in existing mode",
+    });
+  }
+  if (
+    value.DAILY_DIGEST_TIME &&
+    value.IDEA_LIST_CHANNEL_MODE === "off" &&
+    !value.DAILY_DIGEST_CHANNEL_ID
+  ) {
+    context.addIssue({
+      code: "custom",
+      path: ["DAILY_DIGEST_CHANNEL_ID"],
+      message: "Set DAILY_DIGEST_CHANNEL_ID or enable the idea list channel when daily digest is enabled",
     });
   }
 });

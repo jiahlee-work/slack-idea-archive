@@ -70,5 +70,8 @@ export interface IdeaRepository {
   insert(input: InsertIdeaInput): Promise<void>;
   update(id: string, patch: UpdateIdeaPatch): Promise<void>;
   getById(id: string): Promise<IdeaRecord | undefined>;
+  list(): Promise<IdeaRecord[]>;
+  getSetting(key: string): Promise<string | undefined>;
+  setSetting(key: string, value: string): Promise<void>;
   claimPendingChange(id: string, proposalId: string): Promise<boolean>;
 }

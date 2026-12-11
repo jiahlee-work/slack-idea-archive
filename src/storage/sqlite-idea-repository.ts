@@ -97,6 +97,26 @@ export class SQLiteIdeaRepository implements IdeaRepository {
       | undefined;
   }
 
+  async list() {
+    return this.db
+      .prepare(`SELECT * FROM ideas ORDER BY updated_at DESC`)
+      .all() as IdeaRecord[];
+  }
+
+  async getSetting(key: string) {
+    const row = this.db
+      .prepare(`SELECT value FROM app_settings WHERE key = ?`)
+      .get(key) as { value: string } | undefined;
+    return row?.value;
+  }
+
+  async setSetting(key: string, value: string) {
+    this.db
+      .prepare(`INSERT INTO app_settings (key, value) VALUES (?, ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value`)
+      .run(key, value);
+  }
+
   async claimPendingChange(id: string, proposalId: string) {
     const now = new Date().toISOString();
     const stale = new Date(Date.now() - 10 * 60_000).toISOString();
@@ -170,6 +190,11 @@ export class SQLiteIdeaRepository implements IdeaRepository {
 
     CREATE UNIQUE INDEX IF NOT EXISTS ideas_slack_thread_unique
     ON ideas(slack_channel_id, slack_thread_ts);
+
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
     `);
   }
 

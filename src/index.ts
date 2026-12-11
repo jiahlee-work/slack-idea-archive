@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { App } from "@slack/bolt";
 import { env } from "./config";
+import { startDailyDigest } from "./daily-digest";
 import {
   applyIdeaChanges,
   changeIdeaStatus,
@@ -112,6 +113,32 @@ app.action("mark_rejected", async ({ ack, body, client }) => {
   });
 
   await app.start();
+
+  if (env.DAILY_DIGEST_TIME) {
+    let digestChannel = ideaListChannel;
+    if (!digestChannel && env.DAILY_DIGEST_CHANNEL_ID) {
+      const response = await app.client.conversations.info({
+        channel: env.DAILY_DIGEST_CHANNEL_ID,
+      });
+      if (!response.channel?.id || !response.channel.is_member) {
+        throw new Error("Invite the Slack bot to DAILY_DIGEST_CHANNEL_ID before starting the app");
+      }
+      digestChannel = {
+        id: response.channel.id,
+        name: response.channel.name,
+        isPrivate: Boolean(response.channel.is_private),
+      };
+    }
+    if (!digestChannel) throw new Error("Daily digest channel is not configured");
+    startDailyDigest({
+      client: app.client,
+      repository: ideaRepository,
+      destination: digestChannel,
+      time: env.DAILY_DIGEST_TIME,
+      timeZone: env.DAILY_DIGEST_TIMEZONE,
+      logger: console,
+    });
+  }
 
   console.log(
     ideaListChannel

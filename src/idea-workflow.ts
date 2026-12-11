@@ -9,6 +9,8 @@ import {
   type NotionIdeaSnapshot,
 } from "./notion";
 import {
+  IDEA_CARD_TITLE,
+  IDEA_UPDATE_LABEL,
   changeProposalBlocks,
   ideaListProgressBlocks,
   ideaListSummaryBlocks,
@@ -155,7 +157,7 @@ async function publishInitialCards(
   const sourceMessage = await client.chat.postMessage({
     channel: idea.slack_channel_id,
     thread_ts: idea.slack_thread_ts,
-    text: `기획 아이디어가 정리되었습니다: ${summary.title}`,
+    text: `${IDEA_CARD_TITLE}: ${summary.title}`,
     blocks: sourceSummaryBlocks(idea.id, summary),
   });
   const sourceCardTs = sourceMessage.ts;
@@ -174,7 +176,7 @@ async function publishInitialCards(
 
   const listMessage = await client.chat.postMessage({
     channel: ideaListChannel.id,
-    text: `새 아이디어가 정리되었습니다: ${summary.title}`,
+    text: `${IDEA_CARD_TITLE}: ${summary.title}`,
     blocks: ideaListSummaryBlocks(
       idea.id,
       summary,
@@ -199,7 +201,7 @@ async function publishInitialCards(
     await client.chat.update({
       channel: idea.slack_channel_id,
       ts: sourceCardTs,
-      text: `기획 아이디어가 정리되었습니다: ${summary.title}`,
+      text: `${IDEA_CARD_TITLE}: ${summary.title}`,
       blocks: sourceSummaryBlocks(idea.id, summary, ideaListPermalink),
     });
   }
@@ -252,7 +254,7 @@ async function syncProgressCards(
     if (canMirror && !listCardTs) {
       const listMessage = await client.chat.postMessage({
         channel: ideaListChannel.id,
-        text: `아이디어의 현재 상태: ${snapshot.title} · ${snapshot.status}`,
+        text: `${IDEA_CARD_TITLE}: ${snapshot.title} · ${snapshot.status}`,
         blocks: ideaListProgressBlocks(
           idea.id,
           snapshot,
@@ -275,7 +277,7 @@ async function syncProgressCards(
     const sourceMessage = await client.chat.postMessage({
       channel: idea.slack_channel_id,
       thread_ts: idea.slack_thread_ts,
-      text: `아이디어의 현재 상태: ${snapshot.title} · ${snapshot.status}`,
+      text: `${IDEA_CARD_TITLE}: ${snapshot.title} · ${snapshot.status}`,
       blocks: sourceProgressBlocks(idea.id, snapshot, listPermalink),
     });
     sourceCardTs = sourceMessage.ts;
@@ -294,7 +296,7 @@ async function syncProgressCards(
       client.chat.update({
         channel: idea.slack_channel_id,
         ts: sourceCardTs,
-        text: `아이디어의 현재 상태: ${snapshot.title} · ${snapshot.status}`,
+        text: `${IDEA_CARD_TITLE}: ${snapshot.title} · ${snapshot.status}`,
         blocks: sourceProgressBlocks(idea.id, snapshot, listPermalink),
       }),
     );
@@ -305,7 +307,7 @@ async function syncProgressCards(
       client.chat.update({
         channel: listChannelId,
         ts: listCardTs,
-        text: `아이디어의 현재 상태: ${snapshot.title} · ${snapshot.status}`,
+        text: `${IDEA_CARD_TITLE}: ${snapshot.title} · ${snapshot.status}`,
         blocks: ideaListProgressBlocks(
           idea.id,
           snapshot,
@@ -462,7 +464,7 @@ export async function applyIdeaChanges(
     if (!idea || !idea.notion_page_id) throw new Error("Notion에 저장된 아이디어가 없습니다");
     if (idea.pending_change_id !== proposalId || !idea.pending_change_json) {
       await postActionError(client, ideaId,
-        "이 변경사항 제안은 더 이상 최신 버전이 아닙니다. 최신 댓글에 💡을 달거나 카드의 변경사항 반영을 눌러 주세요.");
+        `이 변경사항 제안은 더 이상 최신 버전이 아닙니다. 최신 댓글에 💡을 달거나 카드의 ${IDEA_UPDATE_LABEL} 버튼을 눌러 주세요.`);
       return;
     }
     if (!await ideaRepository.claimPendingChange(ideaId, proposalId)) {
@@ -485,7 +487,7 @@ export async function applyIdeaChanges(
           pending_change_state: null, pending_change_started_at: null,
         });
         await postActionError(client, ideaId,
-          "제안 이후 대화가 바뀌었습니다. 최신 댓글에 💡을 달거나 카드의 변경사항 반영을 눌러 다시 확인해 주세요.");
+          `제안 이후 대화가 바뀌었습니다. 최신 댓글에 💡을 달거나 카드의 ${IDEA_UPDATE_LABEL} 버튼을 눌러 다시 확인해 주세요.`);
         return;
       }
       const currentNotion = await getNotionIdeaSnapshot(idea);

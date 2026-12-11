@@ -2,10 +2,25 @@ import type { KnownBlock } from "@slack/types";
 import type { IdeaChangeProposal, IdeaSummary } from "../ai";
 import type { NotionIdeaSnapshot } from "../notion";
 
+export const IDEA_CARD_TITLE = "아이디어 카드";
+export const IDEA_UPDATE_LABEL = "업데이트";
+
+const ideaCardHeader: KnownBlock = {
+  type: "header",
+  text: { type: "plain_text", text: IDEA_CARD_TITLE },
+};
+
 function clip(text: string, maxLength = 2800) {
   return text.length > maxLength
     ? `${text.slice(0, maxLength - 1)}…`
     : text;
+}
+
+function ideaTitleBlock(title: string): KnownBlock {
+  return {
+    type: "section",
+    text: { type: "plain_text", text: clip(title, 140) },
+  };
 }
 
 function displayDateTime(value: string | undefined) {
@@ -58,7 +73,7 @@ function changeGuide(): KnownBlock {
     type: "context",
     elements: [{
       type: "mrkdwn",
-      text: "Notion 저장 후 논의가 바뀌면 이 카드의 *변경사항 반영*을 누르거나 최신 댓글에 💡을 달아 주세요. 확인 후 기존 기록 위에 새 변경 이력이 추가됩니다.",
+      text: `Notion에 저장한 뒤 변경사항이 생기면 *${IDEA_UPDATE_LABEL}*를 누르거나 최신 댓글에 💡을 달아주세요.`,
     }],
   };
 }
@@ -162,6 +177,15 @@ function contentBlocks(content: {
 
 type ActionElements = Extract<KnownBlock, { type: "actions" }>["elements"];
 
+function updateButton(ideaId: string): ActionElements[number] {
+  return {
+    type: "button",
+    text: { type: "plain_text", text: IDEA_UPDATE_LABEL },
+    action_id: "request_notion_changes",
+    value: ideaId,
+  };
+}
+
 function linkButton(
   text: string,
   actionId: string,
@@ -183,13 +207,7 @@ export function sourceSummaryBlocks(
   ideaListPermalink?: string,
 ): KnownBlock[] {
   const blocks: KnownBlock[] = [
-    {
-      type: "header",
-      text: {
-        type: "plain_text",
-        text: "💡 기획 아이디어가 정리되었습니다",
-      },
-    },
+    ideaCardHeader,
     {
       type: "section",
       text: {
@@ -211,7 +229,7 @@ export function sourceSummaryBlocks(
       fields: [
         {
           type: "mrkdwn",
-          text: `*상태 제안*\n${suggestedStatusLabel(summary.status_suggestion)}`,
+          text: `*상태*\n${suggestedStatusLabel(summary.status_suggestion)}`,
         },
         {
           type: "mrkdwn",
@@ -265,12 +283,7 @@ export function sourceSummaryBlocks(
   }
 
   elements.push(
-    {
-      type: "button",
-      text: { type: "plain_text", text: "변경사항 반영" },
-      action_id: "request_notion_changes",
-      value: ideaId,
-    },
+    updateButton(ideaId),
     {
       type: "button",
       text: { type: "plain_text", text: "보류" },
@@ -303,10 +316,8 @@ export function ideaListSummaryBlocks(
   const status = suggestedStatusLabel(summary.status_suggestion);
 
   return [
-    {
-      type: "header",
-      text: { type: "plain_text", text: clip(`💡 ${summary.title}`, 140) },
-    },
+    ideaCardHeader,
+    ideaTitleBlock(summary.title),
     ...contentBlocks({
       summary: summary.summary,
       problemContext: summary.problem_context,
@@ -334,10 +345,7 @@ export function ideaListSummaryBlocks(
           action_id: "save_to_notion",
           value: ideaId,
         },
-        {
-          type: "button", text: { type: "plain_text", text: "변경사항 반영" },
-          action_id: "request_notion_changes", value: ideaId,
-        },
+        updateButton(ideaId),
         linkButton(
           "원본 대화 보기",
           "open_source",
@@ -362,10 +370,7 @@ function refreshedActions(
       action_id: "refresh_notion_content",
       value: ideaId,
     },
-    {
-      type: "button", text: { type: "plain_text", text: "변경사항 반영" },
-      action_id: "request_notion_changes", value: ideaId,
-    },
+    updateButton(ideaId),
   ];
 
   if (navigation) {
@@ -410,10 +415,7 @@ export function sourceProgressBlocks(
     : undefined;
 
   return [
-    {
-      type: "header",
-      text: { type: "plain_text", text: "📌 아이디어 진행상황" },
-    },
+    ideaCardHeader,
     ...latestChangeBlocks(snapshot.latestChanges),
     {
       type: "section",
@@ -458,10 +460,8 @@ export function ideaListProgressBlocks(
     : "미지정";
 
   return [
-    {
-      type: "header",
-      text: { type: "plain_text", text: clip(`💡 ${snapshot.title}`, 140) },
-    },
+    ideaCardHeader,
+    ideaTitleBlock(snapshot.title),
     ...latestChangeBlocks(snapshot.latestChanges),
     ...contentBlocks({
       summary: snapshot.summary,

@@ -187,7 +187,7 @@ describe("Slack actions for Notion ideas", () => {
     expect(record.synced_thread_json).toBe(initialThreadJson);
     expect(record.pending_change_id).toBeNull();
     expect(mocks.postMessage).toHaveBeenCalledWith(expect.objectContaining({
-      text: expect.stringContaining("제안 이후 대화가 바뀌었습니다"),
+      text: expect.stringMatching(/제안 이후 대화가 바뀌었습니다.*업데이트 버튼/),
     }));
   });
 

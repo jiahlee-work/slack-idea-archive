@@ -34,6 +34,56 @@ const snapshot = {
 };
 
 describe("Slack cards", () => {
+  it.each([
+    {
+      version: "original before saving",
+      blocks: sourceSummaryBlocks("idea-1", summary),
+      status: "검토 필요",
+    },
+    {
+      version: "list before saving",
+      blocks: ideaListSummaryBlocks("idea-1", summary, "https://slack.com/source-thread"),
+      status: "🟡 검토 필요",
+    },
+    {
+      version: "original after saving",
+      blocks: sourceProgressBlocks("idea-1", snapshot),
+      status: "🔵 진행 중",
+    },
+    {
+      version: "list after saving",
+      blocks: ideaListProgressBlocks("idea-1", snapshot, "https://slack.com/source-thread"),
+      status: "🔵 진행 중",
+    },
+  ])("uses the same title, status label and update action on the $version card", ({ blocks, status }) => {
+    expect(blocks[0]).toEqual({
+      type: "header",
+      text: { type: "plain_text", text: "아이디어 카드" },
+    });
+    expect(blocks).toContainEqual(expect.objectContaining({
+      type: "section",
+      text: expect.objectContaining({ text: expect.stringContaining("로그인 개선") }),
+    }));
+
+    const fields = blocks.flatMap((block) => block.type === "section" ? block.fields ?? [] : []);
+    expect(fields).toContainEqual({ type: "mrkdwn", text: `*상태*\n${status}` });
+
+    const actions = blocks.find((block) => block.type === "actions");
+    expect(actions?.elements).toContainEqual({
+      type: "button",
+      text: { type: "plain_text", text: "업데이트" },
+      action_id: "request_notion_changes",
+      value: "idea-1",
+    });
+    expect(blocks).toContainEqual({
+      type: "context",
+      elements: [{
+        type: "mrkdwn",
+        text: "Notion에 저장한 뒤 변경사항이 생기면 *업데이트*를 누르거나 최신 댓글에 💡을 달아주세요.",
+      }],
+    });
+  });
+
   it("keeps the simplified discussion structure in the source summary card", () => {
     const blocks = sourceSummaryBlocks(
       "idea-1",
@@ -105,7 +155,7 @@ describe("Slack cards", () => {
     expect(text).toContain("로그인 단계를 줄이는 아이디어");
     expect(text).toContain("이탈률이 높아 개선 논의가 시작됨");
     expect(text).toContain("원본 대화 보기");
-    expect(text).toContain("변경사항 반영");
+    expect(text).toContain("Notion 저장");
     expect(text).toContain("최신 댓글에 💡");
   });
 

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { IdeaChangeProposal } from "./ai";
-import type { IdeaRecord, UpdateIdeaPatch } from "./idea-repository";
+import type { IdeaRecord, UpdateIdeaPatch } from "./storage/idea-repository";
 import type { NotionIdeaSnapshot } from "./notion";
-import { discussionMessages } from "./slack";
+import { discussionMessages } from "./slack/slack";
 import "./index";
 
 const mocks = vi.hoisted(() => ({
@@ -10,7 +10,8 @@ const mocks = vi.hoisted(() => ({
   events: new Map<string, (input: any) => Promise<void>>(),
   postMessage: vi.fn(), updateMessage: vi.fn(), fetchThread: vi.fn(),
   getById: vi.fn(), getBySlackThread: vi.fn(), updateIdea: vi.fn(), claimPendingChange: vi.fn(),
-  proposeChanges: vi.fn(), getNotionSnapshot: vi.fn(), hasNotionChange: vi.fn(), appendNotionChange: vi.fn(),
+  proposeChanges: vi.fn(), createNotionPage: vi.fn(), getNotionSnapshot: vi.fn(),
+  hasNotionChange: vi.fn(), appendNotionChange: vi.fn(),
 }));
 
 vi.mock("@slack/bolt", () => ({
@@ -22,19 +23,20 @@ vi.mock("@slack/bolt", () => ({
   },
 }));
 vi.mock("./config", () => ({ env: { SLACK_BOT_TOKEN: "test", SLACK_APP_TOKEN: "test", IDEA_REACTION: "bulb", IDEA_LIST_CHANNEL_MODE: "off" } }));
-vi.mock("./db", () => ({ ideaRepository: {
+vi.mock("./storage/db", () => ({ ideaRepository: {
   getById: mocks.getById, getBySlackThread: mocks.getBySlackThread,
   update: mocks.updateIdea, claimPendingChange: mocks.claimPendingChange,
 } }));
 vi.mock("./ai", () => ({ ideaSummarizer: { proposeChanges: mocks.proposeChanges } }));
 vi.mock("./notion", () => ({
+  createNotionPage: mocks.createNotionPage,
   getNotionIdeaSnapshot: mocks.getNotionSnapshot,
   hasNotionChange: mocks.hasNotionChange,
   appendNotionChange: mocks.appendNotionChange,
 }));
-vi.mock("./idea-list-channel", () => ({ resolveIdeaListChannel: vi.fn().mockResolvedValue(undefined) }));
-vi.mock("./slack", async (importOriginal) => ({
-  ...await importOriginal<typeof import("./slack")>(),
+vi.mock("./slack/idea-list-channel", () => ({ resolveIdeaListChannel: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("./slack/slack", async (importOriginal) => ({
+  ...await importOriginal<typeof import("./slack/slack")>(),
   fetchMessageAndThread: mocks.fetchThread,
 }));
 
@@ -84,7 +86,7 @@ function action(name: string) {
   return handler;
 }
 
-describe("Notion change flow", () => {
+describe("Slack actions for Notion ideas", () => {
   let record: IdeaRecord;
 
   beforeEach(() => {
@@ -104,6 +106,35 @@ describe("Notion change flow", () => {
     mocks.postMessage.mockResolvedValue({ ts: "reply-1" });
     mocks.updateMessage.mockResolvedValue({ ok: true });
     mocks.appendNotionChange.mockResolvedValue(undefined);
+  });
+
+  it("saves an idea once and refreshes the existing card from the Slack action", async () => {
+    record.notion_page_id = null;
+    record.notion_url = null;
+    record.source_card_ts = null;
+    mocks.createNotionPage.mockResolvedValue({ pageId: "page-1", url: snapshot.url });
+    const save = action("save_to_notion");
+    const input = {
+      ack: vi.fn(),
+      body: {
+        actions: [{ value: record.id }],
+        container: { channel_id: "C1", message_ts: "original-card" },
+      },
+      client: { chat: { postMessage: mocks.postMessage, update: mocks.updateMessage } },
+      logger: { error: vi.fn() },
+    };
+
+    await save(input);
+    await save(input);
+
+    expect(mocks.createNotionPage).toHaveBeenCalledOnce();
+    expect(record.notion_page_id).toBe("page-1");
+    expect(record.source_card_ts).toBe("original-card");
+    expect(mocks.updateMessage).toHaveBeenCalledWith(expect.objectContaining({
+      channel: "C1",
+      ts: "original-card",
+    }));
+    expect(mocks.postMessage).not.toHaveBeenCalled();
   });
 
   it("keeps the last applied checkpoint when Gemini finds no meaningful change", async () => {

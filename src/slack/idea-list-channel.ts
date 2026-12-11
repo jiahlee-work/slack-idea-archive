@@ -1,5 +1,5 @@
 import type { WebClient } from "@slack/web-api";
-import type { IdeaListChannelMode } from "./config";
+import type { IdeaListChannelMode } from "../config";
 
 export type IdeaListChannel = {
   id: string;

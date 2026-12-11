@@ -1,4 +1,4 @@
-import type { App } from "@slack/bolt";
+import type { WebClient } from "@slack/web-api";
 import { describe, expect, it, vi } from "vitest";
 import {
   changedDiscussionMessages,
@@ -88,14 +88,12 @@ describe("Slack thread formatting", () => {
     const getPermalink = vi.fn().mockResolvedValue({
       permalink: "https://workspace.slack.com/archives/C123/p1000",
     });
-    const app = {
-      client: {
-        conversations: { replies },
-        chat: { getPermalink },
-      },
-    } as unknown as App;
+    const client = {
+      conversations: { replies },
+      chat: { getPermalink },
+    } as unknown as WebClient;
 
-    const result = await fetchMessageAndThread(app, {
+    const result = await fetchMessageAndThread(client, {
       channelId: "C123",
       messageTs: "3.000",
     });

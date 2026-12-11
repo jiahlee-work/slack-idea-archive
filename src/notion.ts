@@ -3,7 +3,7 @@ import type {
   BlockObjectRequest,
   CreatePageParameters,
 } from "@notionhq/client/build/src/api-endpoints";
-import type { IdeaRecord, IdeaStatus } from "./idea-repository";
+import type { IdeaRecord, IdeaStatus } from "./storage/idea-repository";
 import type { IdeaChangeProposal } from "./ai";
 import { env } from "./config";
 

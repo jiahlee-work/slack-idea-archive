@@ -1,6 +1,6 @@
 import type { KnownBlock } from "@slack/types";
-import type { IdeaChangeProposal, IdeaSummary } from "./ai";
-import type { NotionIdeaSnapshot } from "./notion";
+import type { IdeaChangeProposal, IdeaSummary } from "../ai";
+import type { NotionIdeaSnapshot } from "../notion";
 
 function clip(text: string, maxLength = 2800) {
   return text.length > maxLength

@@ -1,5 +1,5 @@
-import { env } from "./config";
-import type { DbProviderName } from "./config";
+import { env } from "../config";
+import type { DbProviderName } from "../config";
 import type { IdeaRepository } from "./idea-repository";
 import { SQLiteIdeaRepository } from "./sqlite-idea-repository";
 

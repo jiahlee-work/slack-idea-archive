@@ -1,5 +1,4 @@
-import type { App } from "@slack/bolt";
-import type { ConversationsRepliesResponse } from "@slack/web-api";
+import type { ConversationsRepliesResponse, WebClient } from "@slack/web-api";
 
 type SlackMessage = NonNullable<ConversationsRepliesResponse["messages"]>[number];
 
@@ -38,7 +37,7 @@ export function changedDiscussionMessages(
 }
 
 export async function fetchMessageAndThread(
-  app: App,
+  client: WebClient,
   params: {
     channelId: string;
     messageTs: string;
@@ -50,7 +49,7 @@ export async function fetchMessageAndThread(
   let cursor: string | undefined;
 
   do {
-    const replies = await app.client.conversations.replies({
+    const replies = await client.conversations.replies({
       channel: channelId,
       ts: messageTs,
       limit: 100,
@@ -71,7 +70,7 @@ export async function fetchMessageAndThread(
     throw new Error("Slack message not found");
   }
 
-  const permalink = await app.client.chat.getPermalink({
+  const permalink = await client.chat.getPermalink({
     channel: channelId,
     message_ts: root.ts,
   });

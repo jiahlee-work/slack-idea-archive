@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { IdeaChangeProposal } from "./ai";
-import type { IdeaRecord } from "./idea-repository";
+import type { IdeaRecord } from "./storage/idea-repository";
 import { appendNotionChange, getNotionIdeaSnapshot } from "./notion";
 
 const mocked = vi.hoisted(() => ({

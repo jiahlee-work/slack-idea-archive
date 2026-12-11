@@ -2,7 +2,7 @@ import OpenAI from "openai";
 import { z } from "zod";
 import { env, type AiProviderName } from "./config";
 import type { NotionIdeaSnapshot } from "./notion";
-import type { DiscussionMessage } from "./slack";
+import type { DiscussionMessage } from "./slack/slack";
 
 export const IdeaSummarySchema = z.object({
   title: z.string().min(1),

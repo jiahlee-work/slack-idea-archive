@@ -1,6 +1,6 @@
 # 커밋 컨벤션
 
-`picture-calendar` 프로젝트와 같은 Conventional Commits 형식을 사용합니다:
+Conventional Commits 형식을 사용합니다:
 
 ```text
 <type>[optional scope]: <description>
